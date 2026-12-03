@@ -4,9 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-import File
-import FileInputStream
-import Properties
+import java.io.File
+import java.io.FileInputStream
+import java.util.Properties
 
 android {
     namespace = "com.onecam.sapphiren"
