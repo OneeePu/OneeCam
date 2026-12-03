@@ -4,6 +4,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+import File
+import FileInputStream
+import Properties
+
 android {
     namespace = "com.onecam.sapphiren"
     compileSdk = 34
@@ -21,15 +25,15 @@ android {
     // keystore.properties file. Without either, release uses the debug key so
     // CI artifacts stay sideloadable.
     val keystorePropsFile = rootProject.file("keystore.properties")
-    val keystoreProps = java.util.Properties().apply {
+    val keystoreProps = Properties().apply {
         if (keystorePropsFile.exists()) {
-            java.io.FileInputStream(keystorePropsFile).use { load(it) }
+            FileInputStream(keystorePropsFile).use { load(it) }
         }
     }
     fun signingValue(env: String, prop: String): String? =
         System.getenv(env) ?: keystoreProps.getProperty(prop)
     val releaseStorePath = signingValue("ANDROID_KEYSTORE_PATH", "storeFile")
-    val releaseKeystoreFile = releaseStorePath?.let { java.io.File(it) }
+    val releaseKeystoreFile = releaseStorePath?.let { File(it) }
     val hasReleaseKeystore = releaseKeystoreFile?.exists() == true
 
     signingConfigs {
