@@ -108,7 +108,7 @@ object DeviceProfile {
         )
 
     fun slowMoQualitySelector(): QualitySelector =
-        QualitySelector.from(Quality.HD, FallbackStrategy.upperQualityThan(Quality.HD))
+        QualitySelector.from(Quality.HD, FallbackStrategy.higherQualityThan(Quality.HD))
 
     fun hasFlash(context: Context): Boolean = try {
         val cm = context.getSystemService(CameraManager::class.java)
