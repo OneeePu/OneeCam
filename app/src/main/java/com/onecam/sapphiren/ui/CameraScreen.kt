@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -288,10 +289,11 @@ private fun GlassIconButton(active: Boolean, onClick: () -> Unit) {
             .clickable { onClick() },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = if (active) Icons.Filled.Bolt else Icons.Filled.Bolt,
-            contentDescription = "torch",
-            tint = if (active) Color.Black else Color.White,
+        Text(
+            text = "⚡",
+            color = if (active) Color.Black else Color.White,
+            fontSize = 18.sp,
+            textAlign = TextAlign.Center,
             modifier = Modifier.size(18.dp),
         )
     }
