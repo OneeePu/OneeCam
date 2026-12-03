@@ -1,11 +1,3 @@
-# Build OneCam APK (sapphiren / Redmi Note 13 4G NFC)
-#
-# Produces two artifacts:
-#   - OneCam-sapphiren-debug.apk               (debug signed)
-#   - OneCam-sapphiren-release.apk             (debug key unless keystore secrets set)
-#   - OneCam-sapphiren-release-unsigned.apk    (present when no keystore)
-#
-# Run: Actions -> "Build OneCam APK" -> Run workflow
 name: Build OneCam APK
 
 on:
@@ -35,65 +27,55 @@ jobs:
     name: Assemble APK
     runs-on: ubuntu-latest
     timeout-minutes: 40
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Restore optional release keystore
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "No keystore secret, skipping release signing"
+            exit 0
+          fi
           mkdir -p "$RUNNER_TEMP/keystore"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keystore/release.jks"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/keystore/release.jks" >> "$GITHUB_ENV"
-
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-
       - name: Accept SDK licenses + install platform 34
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" >/dev/null
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
           cache-read-only: false
-
       - name: Generate Gradle wrapper (if missing)
         run: |
           if [ ! -x ./gradlew ]; then
             gradle wrapper --gradle-version 8.9 --distribution-type bin
           fi
           chmod +x ./gradlew
-
       - name: Verify sapphiren profile sanity
         run: bash scripts/check_device_profile.sh
-
       - name: Lint
         run: ./gradlew --no-daemon lintDebug || true
-
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
-
       - name: Assemble debug APK
         run: ./gradlew --no-daemon assembleDebug
-
       - name: Assemble release APK signable for sideload
         run: ./gradlew --no-daemon assembleRelease
-
       - name: Rename artifacts
         run: |
           mkdir -p dist
@@ -105,20 +87,17 @@ jobs:
             cp app/build/outputs/apk/release/app-release.apk dist/OneCam-sapphiren-release.apk
           fi
           ls -lh dist
-
       - name: Checksums
         run: |
           cd dist
           sha256sum *.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
-
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: OneCam-sapphiren-debug
           path: dist/OneCam-sapphiren-debug.apk
           if-no-files-found: error
-
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
