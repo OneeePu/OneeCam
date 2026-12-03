@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Offline compile rig for OneCam.
+#
+#   scripts/tools build [debug|release|all]
+#   scripts/tools verify
+#   scripts/tools env
+#
+# Resolves JDK 21 + Gradle 8.9 + Android SDK, then runs Gradle.
+# Mirrors .github/workflows/build-apk.yml so local and CI builds agree.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CACHE="${XDG_CACHE_HOME:-/tmp/opencode/xdg-cache}/onecam-build"
+mkdir -p "$CACHE"
+
+JAVA_HOME="${JAVA_HOME:-$CACHE/jdk-21}"
+GRADLE_HOME="${GRADLE_HOME:-$CACHE/gradle-8.9}"
+ANDROID_HOME="${ANDROID_HOME:-$CACHE/android-sdk}"
+export JAVA_HOME GRADLE_HOME ANDROID_HOME ANDROID_SDK_ROOT="$ANDROID_HOME"
+export PATH="$JAVA_HOME/bin:$PATH"
+
+case "${1:-help}" in
+  build)
+    if [ ! -x "$JAVA_HOME/bin/java" ]; then
+      echo "error: no JDK 21 at $JAVA_HOME (set JAVA_HOME)" >&2; exit 1
+    fi
+    if [ ! -x "$GRADLE_HOME/bin/gradle" ]; then
+      echo "error: no Gradle 8.9 at $GRADLE_HOME (set GRADLE_HOME)" >&2; exit 1
+    fi
+    case "${2:-all}" in
+      debug)   gradletasks=(assembleDebug) ;;
+      release) gradletasks=(assembleRelease) ;;
+      *)       gradletasks=(assembleDebug assembleRelease) ;;
+    esac
+    python3 "$ROOT/scripts/check_sources.py" && bash "$ROOT/scripts/check_device_profile.sh"
+    if [ ! -x "$ROOT/gradlew" ]; then
+      (cd "$ROOT" && gradle wrapper --gradle-version 8.9 --distribution-type bin)
+    fi
+    (cd "$ROOT" && ./gradlew --no-daemon testDebugUnitTest "${gradletasks[@]}" --stacktrace)
+    mkdir -p "$ROOT/dist"
+    cp "$ROOT/app/build/outputs/apk/debug/app-debug.apk" \
+       "$ROOT/dist/OneCam-sapphiren-debug.apk" 2>/dev/null || true
+    cp "$ROOT/app/build/outputs/apk/release/app-release.apk" \
+       "$ROOT/dist/OneCam-sapphiren-release.apk" 2>/dev/null || true
+    ls -lh "$ROOT/dist" 2>/dev/null || true
+    ;;
+  verify)
+    python3 "$ROOT/scripts/check_sources.py" && bash "$ROOT/scripts/check_device_profile.sh"
+    ;;
+  env)
+    echo "JAVA_HOME   = $JAVA_HOME"
+    echo "GRADLE_HOME = $GRADLE_HOME"
+    echo "ANDROID_SDK = $ANDROID_HOME"
+    ;;
+  *)
+    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    ;;
+esac
