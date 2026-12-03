@@ -289,7 +289,7 @@ private fun GlassIconButton(active: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = if (active) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
+            imageVector = if (active) Icons.Filled.Bolt else Icons.Filled.Bolt,
             contentDescription = "torch",
             tint = if (active) Color.Black else Color.White,
             modifier = Modifier.size(18.dp),
